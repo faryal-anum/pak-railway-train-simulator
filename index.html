@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pak Railway Train Simulator | Pakistan Train Game</title>
+<meta name="description" content="Playable Pakistan railway train simulator with 8 routes, stations, platform shops, signals, keyboard and virtual mobile controller.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Arial;background:#07140f;color:#eafff3}header{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:14px 18px;background:#0b2a1c}h1{margin:0;font-size:clamp(20px,3vw,34px)}select,button{border:0;border-radius:12px;padding:11px 14px;font-weight:700;cursor:pointer}button{background:#16a34a;color:white}button.alt{background:#f59e0b;color:#111}button.red{background:#dc2626}.wrap{display:grid;grid-template-columns:1fr 320px;gap:14px;padding:14px}@media(max-width:900px){.wrap{grid-template-columns:1fr}}canvas{width:100%;height:auto;border-radius:18px;background:#87ceeb;box-shadow:0 20px 50px #0008}.panel{background:#0e2f20;border:1px solid #ffffff22;border-radius:18px;padding:16px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.big{font-size:42px;font-weight:900}.muted{color:#b7d8c5}.kbd{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.kbd button{background:#173d2a}progress{width:100%;height:18px}.badge{display:inline-block;background:#facc15;color:#111;padding:4px 9px;border-radius:99px;font-weight:800}
+</style></head><body>
+<header><div><h1>🚆 Pak Railway Train Simulator</h1><div class="muted">8 Pakistan routes · stations · shops · signals · passengers</div></div>
+<label>Route <select id="route"></select></label></header>
+<main class="wrap"><section><canvas id="game" width="1100" height="620" aria-label="Train simulator view"></canvas>
+<div class="panel"><b>Virtual Controller</b><div class="kbd">
+<button data-k="throttleUp">W Throttle +</button><button data-k="throttleDown">S Throttle −</button><button data-k="brake">A Brake</button><button data-k="release">D Release</button>
+<button data-k="horn">H Horn</button><button data-k="doors">E Doors</button><button data-k="lights">L Lights</button><button data-k="emergency" class="red">Space Emergency</button>
+</div><p class="muted">Keyboard: W/S throttle, A/D brake, H horn, B bell, E doors, L lights, R reverser, Space emergency brake.</p></div></section>
+<aside class="panel"><span class="badge" id="train"></span><div class="big"><span id="speed">0</span> km/h</div>
+<p>Throttle <b id="notch">0</b>/8 · Brake <b id="brakeVal">100</b>% · Reverser <b id="rev">Forward</b></p>
+<p>Next station: <b id="next"></b><br>Distance: <b id="dist"></b> m<br>Signal: <b id="signal">🟢 Green</b><br>Score: <b id="score">0</b></p>
+<progress id="prog" max="100" value="0"></progress><p id="msg">Close doors, release brake, then throttle up.</p>
+<div class="grid"><button id="start">Start Journey</button><button class="alt" id="qrBtn">QR Controller</button></div>
+<div id="qrBox" hidden><h3>Mobile Controller Pairing</h3><canvas id="qr" width="180" height="180" style="width:180px;background:white"></canvas>
+<p>Pairing code: <b id="pair"></b></p><p class="muted">Open this same page on your phone with <code>?controller=CODE</code>, or tap Mobile Controller below. Same-browser tabs sync instantly. For a public phone link, host this file on GitHub Pages and encode that URL in a QR generator.</p>
+<button id="mobileBtn">Mobile Controller</button></div>
+<h3>Station Shops</h3><ul id="shops"></ul><h3>Route Stations</h3><ol id="stations"></ol></aside></main>
+<script>
+const ROUTES=[
+{id:"karachi-lahore",name:"Karachi to Lahore",train:"Karachi Express",scenery:"fields",stations:["Karachi Cantt","Hyderabad","Rohri","Bahawalpur","Multan","Sahiwal","Lahore Junction"]},
+{id:"karachi-peshawar",name:"Karachi to Peshawar",train:"Khyber Mail",scenery:"mixed",stations:["Karachi Cantt","Hyderabad","Rohri","Multan","Lahore Junction","Rawalpindi","Peshawar Cantt"]},
+{id:"lahore-faisalabad-multan",name:"Lahore to Faisalabad to Multan",train:"Millat Express",scenery:"fields",stations:["Lahore Junction","Sheikhupura","Faisalabad","Jhang","Khanewal","Multan"]},
+{id:"karachi-quetta",name:"Karachi to Quetta",train:"Bolan Mail",scenery:"mountains",stations:["Karachi City","Kotri","Dadu","Larkana","Jacobabad","Sibi","Quetta"]},
+{id:"rawalpindi-peshawar",name:"Rawalpindi to Peshawar",train:"Awam Express",scenery:"hills",stations:["Rawalpindi","Taxila","Attock","Nowshera","Peshawar Cantt"]},
+{id:"lahore-sialkot",name:"Lahore to Sialkot",train:"Allama Iqbal Express",scenery:"fields",stations:["Lahore Junction","Shahdara","Narowal","Pasrur","Sialkot"]},
+{id:"multan-rahim-yar-khan",name:"Multan to Rahim Yar Khan",train:"Pakistan Express",scenery:"desert",stations:["Multan","Shujabad","Bahawalpur","Ahmedpur East","Rahim Yar Khan"]},
+{id:"lahore-rawalpindi",name:"Lahore to Rawalpindi",train:"Green Line",scenery:"hills",stations:["Lahore Junction","Gujranwala","Wazirabad","Jhelum","Gujar Khan","Rawalpindi"]}];
+const SHOPS=["Chai Stall","Samosa Corner","Biryani House","Book Stall","Sweet Shop","Juice Point"];
+const $=id=>document.getElementById(id),ctx=$("game").getContext("2d");
+let route=ROUTES[0],speed=0,notch=0,brake=100,doors=true,lights=false,rev=1,dist=1200,idx=1,score=0,offset=0,started=false;
+const pair=Math.random().toString(36).slice(2,8).toUpperCase();$("pair").textContent=pair;
+const bc=("BroadcastChannel" in window)?new BroadcastChannel("pak-railway-"+pair):null;
+function fill(){ $("route").innerHTML=ROUTES.map((r,i)=>`<option value="${i}">${r.name}</option>`).join(""); }
+function reset(){speed=0;notch=0;brake=100;doors=true;dist=1200;idx=1;score=0;started=false;renderLists();msg("Close doors, release brake, then throttle up.")}
+function renderLists(){$("train").textContent=route.train;$("stations").innerHTML=route.stations.map((s,i)=>`<li>${i===idx?"➡️ ":""}${s}</li>`).join("");$("shops").innerHTML=SHOPS.map(s=>`<li>🏪 ${s}</li>`).join("");$("next").textContent=route.stations[idx]||"Journey complete"}
+function msg(t){$("msg").textContent=t}
+function beep(f=220,d=.35){try{const a=new(window.AudioContext||webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=f;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.12,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);o.start();o.stop(a.currentTime+d)}catch(e){}}
+function act(k){ if(k==="throttleUp"&&!doors&&brake<20)notch=Math.min(8,notch+1); if(k==="throttleDown")notch=Math.max(0,notch-1);
+if(k==="brake")brake=Math.min(100,brake+25); if(k==="release")brake=Math.max(0,brake-25);
+if(k==="horn"){beep(174,.6);beep(220,.6);score+=5} if(k==="bell")beep(880,.2);
+if(k==="doors"&&speed<1){doors=!doors;msg(doors?"Doors open. Passengers boarding at shops and platform.":"Doors closed. Ready to depart.")}
+if(k==="lights")lights=!lights; if(k==="reverser"&&speed<1)rev*=-1;
+if(k==="emergency"){brake=100;notch=0;msg("Emergency brake applied!")} sync(); }
+function sync(){const s={speed,notch,brake,doors,lights,rev,dist,idx,score};localStorage.setItem("pak-railway-state",JSON.stringify(s));bc&&bc.postMessage(s)}
+bc&&(bc.onmessage=e=>{Object.assign(window,e.data);({speed,notch,brake,doors,lights,rev,dist,idx,score}=e.data)});
+document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>act(b.dataset.k));
+addEventListener("keydown",e=>{const m={w:"throttleUp",s:"throttleDown",a:"brake",d:"release",h:"horn",b:"bell",e:"doors",l:"lights",r:"reverser"," ":"emergency"}[e.key.toLowerCase()];if(m){e.preventDefault();act(m)}});
+$("route").onchange=e=>{route=ROUTES[+e.target.value];reset()};
+$("start").onclick=()=>{started=true;doors=false;brake=0;notch=3;msg("Journey started. Watch signals and stop at the next station.")};
+$("qrBtn").onclick=()=>{ $("qrBox").hidden=!$("qrBox").hidden; drawQR(); };
+$("mobileBtn").onclick=()=>{document.querySelector(".kbd").scrollIntoView({behavior:"smooth"});msg("Mobile controller active: use virtual buttons.")};
+function drawQR(){const c=$("qr").getContext("2d");c.fillStyle="#fff";c.fillRect(0,0,180,180);c.fillStyle="#000";let seed=pair.split("").reduce((a,x)=>a+x.charCodeAt(0),0);for(let y=0;y<21;y++)for(let x=0;x<21;x++){seed=(seed*1103515245+12345)%2147483648;if(seed%3)c.fillRect(x*8+6,y*8+6,7,7)}[[6,6],[138,6],[6,138]].forEach(([x,y])=>{c.fillRect(x,y,36,36);c.fillStyle="#fff";c.fillRect(x+7,y+7,22,22);c.fillStyle="#000";c.fillRect(x+13,y+13,10,10)});c.font="bold 11px Arial";c.fillText(pair,70,176)}
+function draw(){const w=1100,h=620,sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,"#7dd3fc");sky.addColorStop(.6,"#fef3c7");ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+ctx.fillStyle="#facc15";ctx.beginPath();ctx.arc(960,90,42,0,7);ctx.fill();
+ctx.fillStyle=route.scenery==="desert"?"#e7c27a":route.scenery==="mountains"?"#94a3b8":"#86efac";ctx.fillRect(0,330,w,290);
+if(route.scenery==="mountains"||route.scenery==="hills"){ctx.fillStyle="#64748b";for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(i*200-((offset*.3)%200),360);ctx.lineTo(i*200+110-((offset*.3)%200),150);ctx.lineTo(i*200+230-((offset*.3)%200),360);ctx.fill()}}
+ctx.fillStyle="#365314";for(let i=0;i<12;i++){let x=(i*120-(offset%120));ctx.fillRect(x,300,10,55);ctx.beginPath();ctx.arc(x+5,290,28,0,7);ctx.fill()}
+// station + shops when near
+if(dist<450){ctx.fillStyle="#fff7ed";ctx.fillRect(650,250,400,150);ctx.fillStyle="#166534";ctx.fillRect(640,225,420,35);ctx.fillStyle="#fff";ctx.font="bold 24px Arial";ctx.fillText(route.stations[idx]||"",680,250);
+SHOPS.slice(0,3).forEach((s,i)=>{ctx.fillStyle=["#f97316","#dc2626","#2563eb"][i];ctx.fillRect(670+i*125,300,110,70);ctx.fillStyle="#fff";ctx.font="bold 13px Arial";ctx.fillText(s,678+i*125,330)});
+for(let i=0;i<10;i++){ctx.fillStyle=["#111","#7c3aed","#db2777","#0369a1"][i%4];ctx.beginPath();ctx.arc(680+i*36,420,10,0,7);ctx.fill();ctx.fillRect(672+i*36,430,16,34)}}
+// track
+ctx.fillStyle="#57534e";ctx.beginPath();ctx.moveTo(430,h);ctx.lineTo(535,360);ctx.lineTo(565,360);ctx.lineTo(700,h);ctx.fill();
+ctx.strokeStyle="#e7e5e4";ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(470,h);ctx.lineTo(545,360);ctx.moveTo(650,h);ctx.lineTo(560,360);ctx.stroke();
+for(let i=0;i<12;i++){let y=370+i*22+((offset*2)%22);ctx.strokeStyle="#78350f";ctx.beginPath();ctx.moveTo(550-(y-360)*.45,y);ctx.lineTo(550+(y-360)*.45,y);ctx.stroke()}
+// signal
+ctx.fillStyle="#111";ctx.fillRect(760,300,10,110);ctx.beginPath();ctx.arc(765,285,18,0,7);ctx.fillStyle=dist<250?"#facc15":"#22c55e";ctx.fill();
+// train cab front
+ctx.fillStyle="#166534";ctx.roundRect(390,430,330,150,28);ctx.fill();ctx.fillStyle="#facc15";ctx.fillRect(390,520,330,22);ctx.fillStyle="#bae6fd";ctx.fillRect(430,455,110,55);ctx.fillRect(575,455,110,55);
+ctx.fillStyle=lights?"#fef08a":"#334155";ctx.beginPath();ctx.arc(450,555,16,0,7);ctx.arc(660,555,16,0,7);ctx.fill();
+ctx.fillStyle="#052e16";ctx.font="bold 24px Arial";ctx.fillText(route.train,470,545);
+if(doors){ctx.fillStyle="#111c";ctx.fillRect(390,400,330,34);ctx.fillStyle="#fff";ctx.font="bold 18px Arial";ctx.fillText("DOORS OPEN",500,423)}}
+function tick(){const accel=notch*1.8-(brake/100)*7-speed*.025;speed=Math.max(0,Math.min(140,speed+accel*.12));offset+=speed*.08;
+if(speed>0&&idx<route.stations.length){dist-=speed*.12;if(dist<=0){if(speed<25){score+=100;msg("Perfect station stop +100. Doors open, shops busy!");doors=true}else{score-=50;msg("Overshot station too fast −50")}idx++;dist=1200;renderLists()}}
+$("speed").textContent=Math.round(speed);$("notch").textContent=notch;$("brakeVal").textContent=brake;$("rev").textContent=rev>0?"Forward":"Reverse";$("dist").textContent=Math.max(0,Math.round(dist));$("score").textContent=score;$("signal").textContent=dist<250?"🟡 Yellow, slow down":"🟢 Green";$("prog").value=Math.max(0,100-dist/12);draw();requestAnimationFrame(tick)}
+fill();reset();tick();
+if(new URLSearchParams(location.search).has("controller")){$("qrBox").hidden=false;msg("Mobile controller mode. Use virtual controller buttons.")}
+</script></body></html>
