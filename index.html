@@ -1,84 +1,391 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pak Railway Train Simulator | Pakistan Train Game</title>
-<meta name="description" content="Playable Pakistan railway train simulator with 8 routes, stations, platform shops, signals, keyboard and virtual mobile controller.">
+<title>Pak Railway Train Simulator | 3D Pakistan Train Game</title>
+<meta name="description" content="True 3D Pakistan railway train simulator with 8 routes, stations, platform shops, signals, day and night, keyboard and virtual mobile controller.">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Arial;background:#07140f;color:#eafff3}header{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:14px 18px;background:#0b2a1c}h1{margin:0;font-size:clamp(20px,3vw,34px)}select,button{border:0;border-radius:12px;padding:11px 14px;font-weight:700;cursor:pointer}button{background:#16a34a;color:white}button.alt{background:#f59e0b;color:#111}button.red{background:#dc2626}.wrap{display:grid;grid-template-columns:1fr 320px;gap:14px;padding:14px}@media(max-width:900px){.wrap{grid-template-columns:1fr}}canvas{width:100%;height:auto;border-radius:18px;background:#87ceeb;box-shadow:0 20px 50px #0008}.panel{background:#0e2f20;border:1px solid #ffffff22;border-radius:18px;padding:16px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.big{font-size:42px;font-weight:900}.muted{color:#b7d8c5}.kbd{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.kbd button{background:#173d2a}progress{width:100%;height:18px}.badge{display:inline-block;background:#facc15;color:#111;padding:4px 9px;border-radius:99px;font-weight:800}
-</style></head><body>
-<header><div><h1>🚆 Pak Railway Train Simulator</h1><div class="muted">8 Pakistan routes · stations · shops · signals · passengers</div></div>
-<label>Route <select id="route"></select></label></header>
-<main class="wrap"><section><canvas id="game" width="1100" height="620" aria-label="Train simulator view"></canvas>
-<div class="panel"><b>Virtual Controller</b><div class="kbd">
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:#06130d;color:#eafff3}
+header{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:12px 16px;background:linear-gradient(90deg,#07351f,#0b5130)}
+h1{margin:0;font-size:clamp(20px,3vw,32px)}.muted{color:#b7d8c5;font-size:14px}
+select,button{border:0;border-radius:11px;padding:10px 13px;font-weight:750;cursor:pointer;background:#fff;color:#10251a}
+button{background:#16a34a;color:#fff}button.alt{background:#f59e0b;color:#111}button.red{background:#dc2626}button.dark{background:#173d2a;color:#eafff3}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;padding:14px}@media(max-width:920px){.wrap{grid-template-columns:1fr}}
+#view{position:relative;height:min(72vh,720px);min-height:430px;border-radius:18px;overflow:hidden;background:#87bfe8;box-shadow:0 20px 50px #0009}
+#view canvas{display:block;width:100%;height:100%}
+.hud{position:absolute;left:14px;top:14px;background:#04150cd9;border:1px solid #ffffff33;border-radius:16px;padding:12px 16px;pointer-events:none}
+.hud .speed{font-size:44px;font-weight:900;line-height:1}.hud small{color:#b7d8c5}
+.sign{position:absolute;right:14px;top:14px;background:#facc15;color:#111;border:3px solid #111;border-radius:8px;padding:8px 18px;text-align:center;font-weight:900;pointer-events:none}
+.sign .urdu{font-size:24px;line-height:1.15}.sign .eng{font-size:19px}
+#cabFrame{position:absolute;inset:auto 0 0 0;height:24%;display:none;background:linear-gradient(transparent,#111 38%);pointer-events:none}
+#cabFrame:before,#cabFrame:after{content:"";position:absolute;bottom:0;width:9%;height:230%;background:#101820;transform:skewX(14deg)}
+#cabFrame:before{left:-3%}#cabFrame:after{right:-3%;transform:skewX(-14deg)}
+.panel{background:#0e2f20;border:1px solid #ffffff22;border-radius:18px;padding:16px}.big{font-size:40px;font-weight:900}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.kbd{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+@media(max-width:620px){.kbd{grid-template-columns:repeat(2,1fr)}.sign{display:none}.hud .speed{font-size:34px}}
+progress{width:100%;height:18px}.badge{display:inline-block;background:#facc15;color:#111;padding:4px 9px;border-radius:99px;font-weight:850}
+#qrBox{display:none;margin-top:12px;background:#fff;color:#111;border-radius:14px;padding:12px;text-align:center}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head><body>
+<header>
+<div><h1>🚆 Pak Railway Train Simulator</h1><div class="muted">True 3D · 8 Pakistan routes · stations · shops · signals · day &amp; night</div></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<label>Route <select id="route"></select></label>
+<label>Time <select id="timeOfDay"><option value="day">Day</option><option value="sunset">Sunset</option><option value="night">Night</option></select></label>
+<label>Weather <select id="weather"><option value="clear">Clear</option><option value="rain">Rain</option><option value="fog">Fog</option></select></label>
+<button id="cameraBtn" class="alt">📷 Camera: Front (C)</button>
+</div></header>
+<main class="wrap"><section>
+<div id="view" aria-label="3D train simulator view">
+<div class="hud"><div class="speed"><span id="speed">0</span><small> km/h</small></div>
+<div>Throttle <b id="notch">0</b>/8 · Brake <b id="brakeVal">100</b>%</div>
+<div id="hudStation">Next station</div><div id="hudSignal">🟢 Green signal</div></div>
+<div class="sign"><div class="urdu">ٹرین آپ چلائیں گے</div><div class="eng">You drive the train</div></div>
+<div id="cabFrame"></div>
+</div>
+<div class="panel" style="margin-top:14px"><b>Virtual Controller</b><div class="kbd">
 <button data-k="throttleUp">W Throttle +</button><button data-k="throttleDown">S Throttle −</button><button data-k="brake">A Brake</button><button data-k="release">D Release</button>
-<button data-k="horn">H Horn</button><button data-k="doors">E Doors</button><button data-k="lights">L Lights</button><button data-k="emergency" class="red">Space Emergency</button>
-</div><p class="muted">Keyboard: W/S throttle, A/D brake, H horn, B bell, E doors, L lights, R reverser, Space emergency brake.</p></div></section>
-<aside class="panel"><span class="badge" id="train"></span><div class="big"><span id="speed">0</span> km/h</div>
-<p>Throttle <b id="notch">0</b>/8 · Brake <b id="brakeVal">100</b>% · Reverser <b id="rev">Forward</b></p>
+<button data-k="horn">H Horn</button><button data-k="bell">B Bell</button><button data-k="doors">E Doors</button><button data-k="lights">L Lights</button>
+<button data-k="reverser">R Reverser</button><button data-k="camera">C Camera</button><button data-k="emergency" class="red">Space Emergency</button><button data-k="reset" class="dark">Reset</button>
+</div><p class="muted">Keyboard: W/S throttle, A/D brake, H horn, B bell, E doors, L lights, R reverser, C camera (Front / Cab / Chase / Trackside), Space emergency brake.</p></div>
+</section>
+<aside class="panel"><span class="badge" id="train"></span>
+<div class="big"><span id="speed2">0</span> km/h</div>
+<p>Throttle <b id="notch2">0</b>/8 · Brake <b id="brakeVal2">100</b>% · Reverser <b id="rev">Forward</b><br>
+Doors <b id="doorState">Closed</b> · Lights <b id="lightState">On</b> · Camera <b id="camState">Front</b></p>
 <p>Next station: <b id="next"></b><br>Distance: <b id="dist"></b> m<br>Signal: <b id="signal">🟢 Green</b><br>Score: <b id="score">0</b></p>
-<progress id="prog" max="100" value="0"></progress><p id="msg">Close doors, release brake, then throttle up.</p>
-<div class="grid"><button id="start">Start Journey</button><button class="alt" id="qrBtn">QR Controller</button></div>
-<div id="qrBox" hidden><h3>Mobile Controller Pairing</h3><canvas id="qr" width="180" height="180" style="width:180px;background:white"></canvas>
-<p>Pairing code: <b id="pair"></b></p><p class="muted">Open this same page on your phone with <code>?controller=CODE</code>, or tap Mobile Controller below. Same-browser tabs sync instantly. For a public phone link, host this file on GitHub Pages and encode that URL in a QR generator.</p>
-<button id="mobileBtn">Mobile Controller</button></div>
-<h3>Station Shops</h3><ul id="shops"></ul><h3>Route Stations</h3><ol id="stations"></ol></aside></main>
+<progress id="prog" max="100" value="0"></progress><p id="msg">Release the brake (D), then throttle up (W). Stop gently at each station.</p>
+<div class="grid"><button id="start">Start Journey</button><button id="qrBtn" class="alt">QR Controller</button></div>
+<div id="qrBox"><canvas id="qrCanvas" width="150" height="150"></canvas>
+<p><b>Pairing code: <span id="pairCode"></span></b><br>Open this page on your phone and add <code>?controller=CODE</code> to the address. Same-browser tabs sync live.</p></div>
+<p class="muted">Station shops: چائے Chai Stall · سموسہ Samosa Corner · بریانی Biryani House · کتابیں Book Stall · مٹھاس Sweet Shop · جوس Juice Point</p>
+</aside></main>
 <script>
+"use strict";
 const ROUTES=[
-{id:"karachi-lahore",name:"Karachi to Lahore",train:"Karachi Express",scenery:"fields",stations:["Karachi Cantt","Hyderabad","Rohri","Bahawalpur","Multan","Sahiwal","Lahore Junction"]},
-{id:"karachi-peshawar",name:"Karachi to Peshawar",train:"Khyber Mail",scenery:"mixed",stations:["Karachi Cantt","Hyderabad","Rohri","Multan","Lahore Junction","Rawalpindi","Peshawar Cantt"]},
-{id:"lahore-faisalabad-multan",name:"Lahore to Faisalabad to Multan",train:"Millat Express",scenery:"fields",stations:["Lahore Junction","Sheikhupura","Faisalabad","Jhang","Khanewal","Multan"]},
-{id:"karachi-quetta",name:"Karachi to Quetta",train:"Bolan Mail",scenery:"mountains",stations:["Karachi City","Kotri","Dadu","Larkana","Jacobabad","Sibi","Quetta"]},
-{id:"rawalpindi-peshawar",name:"Rawalpindi to Peshawar",train:"Awam Express",scenery:"hills",stations:["Rawalpindi","Taxila","Attock","Nowshera","Peshawar Cantt"]},
-{id:"lahore-sialkot",name:"Lahore to Sialkot",train:"Allama Iqbal Express",scenery:"fields",stations:["Lahore Junction","Shahdara","Narowal","Pasrur","Sialkot"]},
-{id:"multan-rahim-yar-khan",name:"Multan to Rahim Yar Khan",train:"Pakistan Express",scenery:"desert",stations:["Multan","Shujabad","Bahawalpur","Ahmedpur East","Rahim Yar Khan"]},
-{id:"lahore-rawalpindi",name:"Lahore to Rawalpindi",train:"Green Line",scenery:"hills",stations:["Lahore Junction","Gujranwala","Wazirabad","Jhelum","Gujar Khan","Rawalpindi"]}];
-const SHOPS=["Chai Stall","Samosa Corner","Biryani House","Book Stall","Sweet Shop","Juice Point"];
-const $=id=>document.getElementById(id),ctx=$("game").getContext("2d");
-let route=ROUTES[0],speed=0,notch=0,brake=100,doors=true,lights=false,rev=1,dist=1200,idx=1,score=0,offset=0,started=false;
-const pair=Math.random().toString(36).slice(2,8).toUpperCase();$("pair").textContent=pair;
-const bc=("BroadcastChannel" in window)?new BroadcastChannel("pak-railway-"+pair):null;
-function fill(){ $("route").innerHTML=ROUTES.map((r,i)=>`<option value="${i}">${r.name}</option>`).join(""); }
-function reset(){speed=0;notch=0;brake=100;doors=true;dist=1200;idx=1;score=0;started=false;renderLists();msg("Close doors, release brake, then throttle up.")}
-function renderLists(){$("train").textContent=route.train;$("stations").innerHTML=route.stations.map((s,i)=>`<li>${i===idx?"➡️ ":""}${s}</li>`).join("");$("shops").innerHTML=SHOPS.map(s=>`<li>🏪 ${s}</li>`).join("");$("next").textContent=route.stations[idx]||"Journey complete"}
-function msg(t){$("msg").textContent=t}
-function beep(f=220,d=.35){try{const a=new(window.AudioContext||webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=f;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.12,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);o.start();o.stop(a.currentTime+d)}catch(e){}}
-function act(k){ if(k==="throttleUp"&&!doors&&brake<20)notch=Math.min(8,notch+1); if(k==="throttleDown")notch=Math.max(0,notch-1);
-if(k==="brake")brake=Math.min(100,brake+25); if(k==="release")brake=Math.max(0,brake-25);
-if(k==="horn"){beep(174,.6);beep(220,.6);score+=5} if(k==="bell")beep(880,.2);
-if(k==="doors"&&speed<1){doors=!doors;msg(doors?"Doors open. Passengers boarding at shops and platform.":"Doors closed. Ready to depart.")}
-if(k==="lights")lights=!lights; if(k==="reverser"&&speed<1)rev*=-1;
-if(k==="emergency"){brake=100;notch=0;msg("Emergency brake applied!")} sync(); }
-function sync(){const s={speed,notch,brake,doors,lights,rev,dist,idx,score};localStorage.setItem("pak-railway-state",JSON.stringify(s));bc&&bc.postMessage(s)}
-bc&&(bc.onmessage=e=>{Object.assign(window,e.data);({speed,notch,brake,doors,lights,rev,dist,idx,score}=e.data)});
-document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>act(b.dataset.k));
-addEventListener("keydown",e=>{const m={w:"throttleUp",s:"throttleDown",a:"brake",d:"release",h:"horn",b:"bell",e:"doors",l:"lights",r:"reverser"," ":"emergency"}[e.key.toLowerCase()];if(m){e.preventDefault();act(m)}});
-$("route").onchange=e=>{route=ROUTES[+e.target.value];reset()};
-$("start").onclick=()=>{started=true;doors=false;brake=0;notch=3;msg("Journey started. Watch signals and stop at the next station.")};
-$("qrBtn").onclick=()=>{ $("qrBox").hidden=!$("qrBox").hidden; drawQR(); };
-$("mobileBtn").onclick=()=>{document.querySelector(".kbd").scrollIntoView({behavior:"smooth"});msg("Mobile controller active: use virtual buttons.")};
-function drawQR(){const c=$("qr").getContext("2d");c.fillStyle="#fff";c.fillRect(0,0,180,180);c.fillStyle="#000";let seed=pair.split("").reduce((a,x)=>a+x.charCodeAt(0),0);for(let y=0;y<21;y++)for(let x=0;x<21;x++){seed=(seed*1103515245+12345)%2147483648;if(seed%3)c.fillRect(x*8+6,y*8+6,7,7)}[[6,6],[138,6],[6,138]].forEach(([x,y])=>{c.fillRect(x,y,36,36);c.fillStyle="#fff";c.fillRect(x+7,y+7,22,22);c.fillStyle="#000";c.fillRect(x+13,y+13,10,10)});c.font="bold 11px Arial";c.fillText(pair,70,176)}
-function draw(){const w=1100,h=620,sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,"#7dd3fc");sky.addColorStop(.6,"#fef3c7");ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
-ctx.fillStyle="#facc15";ctx.beginPath();ctx.arc(960,90,42,0,7);ctx.fill();
-ctx.fillStyle=route.scenery==="desert"?"#e7c27a":route.scenery==="mountains"?"#94a3b8":"#86efac";ctx.fillRect(0,330,w,290);
-if(route.scenery==="mountains"||route.scenery==="hills"){ctx.fillStyle="#64748b";for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(i*200-((offset*.3)%200),360);ctx.lineTo(i*200+110-((offset*.3)%200),150);ctx.lineTo(i*200+230-((offset*.3)%200),360);ctx.fill()}}
-ctx.fillStyle="#365314";for(let i=0;i<12;i++){let x=(i*120-(offset%120));ctx.fillRect(x,300,10,55);ctx.beginPath();ctx.arc(x+5,290,28,0,7);ctx.fill()}
-// station + shops when near
-if(dist<450){ctx.fillStyle="#fff7ed";ctx.fillRect(650,250,400,150);ctx.fillStyle="#166534";ctx.fillRect(640,225,420,35);ctx.fillStyle="#fff";ctx.font="bold 24px Arial";ctx.fillText(route.stations[idx]||"",680,250);
-SHOPS.slice(0,3).forEach((s,i)=>{ctx.fillStyle=["#f97316","#dc2626","#2563eb"][i];ctx.fillRect(670+i*125,300,110,70);ctx.fillStyle="#fff";ctx.font="bold 13px Arial";ctx.fillText(s,678+i*125,330)});
-for(let i=0;i<10;i++){ctx.fillStyle=["#111","#7c3aed","#db2777","#0369a1"][i%4];ctx.beginPath();ctx.arc(680+i*36,420,10,0,7);ctx.fill();ctx.fillRect(672+i*36,430,16,34)}}
-// track
-ctx.fillStyle="#57534e";ctx.beginPath();ctx.moveTo(430,h);ctx.lineTo(535,360);ctx.lineTo(565,360);ctx.lineTo(700,h);ctx.fill();
-ctx.strokeStyle="#e7e5e4";ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(470,h);ctx.lineTo(545,360);ctx.moveTo(650,h);ctx.lineTo(560,360);ctx.stroke();
-for(let i=0;i<12;i++){let y=370+i*22+((offset*2)%22);ctx.strokeStyle="#78350f";ctx.beginPath();ctx.moveTo(550-(y-360)*.45,y);ctx.lineTo(550+(y-360)*.45,y);ctx.stroke()}
-// signal
-ctx.fillStyle="#111";ctx.fillRect(760,300,10,110);ctx.beginPath();ctx.arc(765,285,18,0,7);ctx.fillStyle=dist<250?"#facc15":"#22c55e";ctx.fill();
-// train cab front
-ctx.fillStyle="#166534";ctx.roundRect(390,430,330,150,28);ctx.fill();ctx.fillStyle="#facc15";ctx.fillRect(390,520,330,22);ctx.fillStyle="#bae6fd";ctx.fillRect(430,455,110,55);ctx.fillRect(575,455,110,55);
-ctx.fillStyle=lights?"#fef08a":"#334155";ctx.beginPath();ctx.arc(450,555,16,0,7);ctx.arc(660,555,16,0,7);ctx.fill();
-ctx.fillStyle="#052e16";ctx.font="bold 24px Arial";ctx.fillText(route.train,470,545);
-if(doors){ctx.fillStyle="#111c";ctx.fillRect(390,400,330,34);ctx.fillStyle="#fff";ctx.font="bold 18px Arial";ctx.fillText("DOORS OPEN",500,423)}}
-function tick(){const accel=notch*1.8-(brake/100)*7-speed*.025;speed=Math.max(0,Math.min(140,speed+accel*.12));offset+=speed*.08;
-if(speed>0&&idx<route.stations.length){dist-=speed*.12;if(dist<=0){if(speed<25){score+=100;msg("Perfect station stop +100. Doors open, shops busy!");doors=true}else{score-=50;msg("Overshot station too fast −50")}idx++;dist=1200;renderLists()}}
-$("speed").textContent=Math.round(speed);$("notch").textContent=notch;$("brakeVal").textContent=brake;$("rev").textContent=rev>0?"Forward":"Reverse";$("dist").textContent=Math.max(0,Math.round(dist));$("score").textContent=score;$("signal").textContent=dist<250?"🟡 Yellow, slow down":"🟢 Green";$("prog").value=Math.max(0,100-dist/12);draw();requestAnimationFrame(tick)}
-fill();reset();tick();
-if(new URLSearchParams(location.search).has("controller")){$("qrBox").hidden=false;msg("Mobile controller mode. Use virtual controller buttons.")}
+{id:"karachi-lahore",name:"Karachi to Lahore",scenery:"fields",train:"Karachi Express",stations:["Karachi Cantt","Hyderabad","Rohri","Bahawalpur","Multan","Sahiwal","Lahore Junction"]},
+{id:"karachi-peshawar",name:"Karachi to Peshawar",scenery:"mixed",train:"Khyber Mail",stations:["Karachi Cantt","Hyderabad","Rohri","Multan","Lahore Junction","Rawalpindi","Peshawar Cantt"]},
+{id:"lahore-faisalabad-multan",name:"Lahore to Faisalabad to Multan",scenery:"fields",train:"Millat Express",stations:["Lahore Junction","Sheikhupura","Faisalabad","Jhang","Khanewal","Multan"]},
+{id:"karachi-quetta",name:"Karachi to Quetta",scenery:"mountains",train:"Bolan Mail",stations:["Karachi City","Kotri","Dadu","Larkana","Jacobabad","Sibi","Quetta"]},
+{id:"rawalpindi-peshawar",name:"Rawalpindi to Peshawar",scenery:"hills",stations:["Rawalpindi","Taxila","Attock","Nowshera","Peshawar Cantt"],train:"Awam Express"},
+{id:"lahore-sialkot",name:"Lahore to Sialkot",scenery:"fields",train:"Allama Iqbal Express",stations:["Lahore Junction","Shahdara","Narowal","Pasrur","Sialkot"]},
+{id:"multan-rahim-yar-khan",name:"Multan to Rahim Yar Khan",scenery:"desert",train:"Pakistan Express",stations:["Multan","Shujabad","Bahawalpur","Ahmedpur East","Rahim Yar Khan"]},
+{id:"lahore-rawalpindi",name:"Lahore to Rawalpindi",scenery:"hills",train:"Green Line",stations:["Lahore Junction","Gujranwala","Wazirabad","Jhelum","Gujar Khan","Rawalpindi"]}];
+const SHOPS=[["چائے","Chai Stall"],["سموسہ","Samosa Corner"],["بریانی","Biryani House"],["کتابیں","Book Stall"],["مٹھاس","Sweet Shop"],["جوس","Juice Point"]];
+const LEG=1200,$=id=>document.getElementById(id);
+const S={route:ROUTES[0],station:1,dist:LEG,speed:0,notch:0,brake:100,rev:1,doors:false,lights:true,score:0,running:false,cam:0,clack:0};
+const CAMERAS=["Front","Cab","Chase","Trackside"];
+
+/* ---------- procedural textures ---------- */
+function canvasTex(w,h,draw){const c=document.createElement("canvas");c.width=w;c.height=h;draw(c.getContext("2d"),w,h);
+const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;}
+const gravelTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle="#8a7a63";g.fillRect(0,0,w,h);
+for(let i=0;i<5200;i++){const s=2+Math.random()*7;g.fillStyle=["#6f604c","#9b8a6e","#7d6c55","#a99a80","#5d5040"][i%5];
+g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,s,s*.65,Math.random()*3,0,7);g.fill();}});
+gravelTex.wrapS=gravelTex.wrapT=THREE.RepeatWrapping;gravelTex.repeat.set(2,90);
+const grassTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle="#5d8a45";g.fillRect(0,0,w,h);
+for(let i=0;i<2600;i++){g.fillStyle=["#4c7838","#6d9c52","#7fae5f","#557f3e"][i%4];g.fillRect(Math.random()*w,Math.random()*h,2,5+Math.random()*7);}});
+grassTex.wrapS=grassTex.wrapT=THREE.RepeatWrapping;grassTex.repeat.set(30,90);
+function buildingTex(base,urdu,eng){return canvasTex(256,320,(g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);
+g.fillStyle="rgba(0,0,0,.14)";for(let y=0;y<h;y+=26)g.fillRect(0,y,w,2);
+for(let r=0;r<4;r++)for(let c=0;c<3;c++){const x=24+c*76,y=26+r*58;g.fillStyle="#26343e";g.fillRect(x,y,46,38);
+g.fillStyle="rgba(190,225,245,.75)";g.fillRect(x+4,y+4,17,30);g.fillStyle="#111";g.fillRect(x+22,y,3,38);}
+g.fillStyle="#facc15";g.fillRect(8,h-72,w-16,60);g.strokeStyle="#111";g.lineWidth=4;g.strokeRect(8,h-72,w-16,60);
+g.fillStyle="#111";g.textAlign="center";g.font="bold 30px Arial";g.fillText(urdu,w/2,h-40);g.font="bold 21px Arial";g.fillText(eng,w/2,h-16);});}
+const chevronTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle="#0b3d24";g.fillRect(0,0,w,h);
+g.fillStyle="#12242e";g.fillRect(18,16,100,54);g.fillRect(138,16,100,54);
+g.fillStyle="rgba(190,225,245,.8)";g.fillRect(24,22,38,42);g.fillRect(144,22,38,42);
+g.save();g.beginPath();g.rect(0,118,w,92);g.clip();g.fillStyle="#f7c948";
+for(let x=-h;x<w+h;x+=44){g.beginPath();g.moveTo(x,220);g.lineTo(x+22,118);g.lineTo(x+44,118);g.lineTo(x+22,220);g.fill();
+g.fillStyle="#111";g.beginPath();g.moveTo(x+22,220);g.lineTo(x+44,118);g.lineTo(x+66,118);g.lineTo(x+44,220);g.fill();g.fillStyle="#f7c948";}
+g.restore();g.fillStyle="#fff";g.font="bold 24px Arial";g.textAlign="center";g.fillText("8210",w/2,108);});
+const coachTex=canvasTex(512,160,(g,w,h)=>{g.fillStyle="#0e5a34";g.fillRect(0,0,w,h);g.fillStyle="#f3e5c0";g.fillRect(0,18,w,66);
+g.fillStyle="#f7c948";g.fillRect(0,88,w,10);for(let i=0;i<9;i++){g.fillStyle="#1d303c";g.fillRect(18+i*55,30,40,42);
+g.fillStyle="rgba(190,225,245,.8)";g.fillRect(22+i*55,34,15,34);}g.fillStyle="#fff";g.font="bold 20px Arial";g.fillText("PAK RAILWAY",18,132);});
+function signTex(urdu,eng,bg){return canvasTex(512,160,(g,w,h)=>{g.fillStyle=bg||"#facc15";g.fillRect(0,0,w,h);
+g.strokeStyle="#111";g.lineWidth=8;g.strokeRect(6,6,w-12,h-12);g.fillStyle="#111";g.textAlign="center";
+g.font="bold 54px Arial";g.fillText(urdu,w/2,66);g.font="bold 40px Arial";g.fillText(eng,w/2,126);});}
+
+/* ---------- scene ---------- */
+const view=$("view"),scene=new THREE.Scene();
+scene.background=new THREE.Color(0x8ec7ec);scene.fog=new THREE.Fog(0xa8cdea,60,260);
+const camera=new THREE.PerspectiveCamera(58,1,.1,600);camera.position.set(0,1.2,-30);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;view.prepend(renderer.domElement);
+const hemi=new THREE.HemisphereLight(0xcfe8ff,0x5a6b4a,.95);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff2d8,1.35);sun.position.set(40,70,-30);sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-45;sun.shadow.camera.right=45;
+sun.shadow.camera.top=45;sun.shadow.camera.bottom=-45;scene.add(sun);
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+addEventListener("resize",resize);
+const M=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r===undefined?.85:r,metalness:.05});
+function box(w,h,d,mat,x,y,z,parent){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+m.position.set(x||0,y||0,z||0);m.castShadow=true;m.receiveShadow=true;(parent||scene).add(m);return m;}
+
+/* ground, gravel ballast, sleepers, rails (main + passing loop) */
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(340,460),new THREE.MeshStandardMaterial({map:grassTex,roughness:1}));
+ground.rotation.x=-Math.PI/2;ground.position.set(0,-.06,-150);ground.receiveShadow=true;scene.add(ground);
+const ballastMat=new THREE.MeshStandardMaterial({map:gravelTex,roughness:1});
+[-7,0].forEach(x=>{const b=new THREE.Mesh(new THREE.PlaneGeometry(5.4,460),ballastMat);
+b.rotation.x=-Math.PI/2;b.position.set(x,.02,-150);b.receiveShadow=true;scene.add(b);});
+const railMat=new THREE.MeshStandardMaterial({color:0xb9c2c9,roughness:.3,metalness:.9});
+[-7,0].forEach(cx=>[-.75,.75].forEach(off=>box(.09,.16,460,railMat,cx+off,.2,-150)));
+const sleeperMat=M(0x8b8f94,.95),sleepers=[];
+const sleeperGeo=new THREE.BoxGeometry(2.5,.13,.55);
+for(let i=0;i<150;i++){[-7,0].forEach(cx=>{const s=new THREE.Mesh(sleeperGeo,sleeperMat);
+s.position.set(cx,.1,24-i*2.4);s.receiveShadow=true;scene.add(s);sleepers.push(s);});}
+
+/* ---------- train: green loco, yellow chevrons, headlights, coaches ---------- */
+const train=new THREE.Group();scene.add(train);const wheels=[];
+const locoGreen=M(0x0b4a2c,.55),darkMetal=M(0x1c242a,.6),yellow=M(0xf7c948,.6);
+function bogie(parent,z){const b=new THREE.Group();b.position.set(0,.45,z);parent.add(b);
+box(2.3,.35,3.4,darkMetal,0,.15,0,b);
+[-1.1,0,1.1].forEach(dz=>[-.78,.78].forEach(x=>{
+const w=new THREE.Mesh(new THREE.CylinderGeometry(.46,.46,.16,20),darkMetal);
+w.rotation.z=Math.PI/2;w.position.set(x,0,dz);w.castShadow=true;b.add(w);wheels.push(w);}));return b;}
+const loco=new THREE.Group();train.add(loco);
+box(2.9,.5,15,darkMetal,0,1.05,0,loco);                       // frame
+box(2.8,1.9,8.6,locoGreen,0,2.25,-2.6,loco);                 // long hood
+box(2.85,.28,8.8,yellow,0,1.55,-2.6,loco);                   // yellow stripe
+box(2.9,2.5,3.4,locoGreen,0,2.6,3.4,loco);                   // cab
+box(3.1,.22,3.7,darkMetal,0,3.95,3.4,loco);                  // cab roof
+box(2.5,.95,.08,M(0x16262f,.25),0,3.25,1.66,loco);           // cab windows
+[-1.47,1.47].forEach(x=>box(.06,.8,1.7,M(0x16262f,.25),x,3.2,3.3,loco));
+const front=new THREE.Mesh(new THREE.PlaneGeometry(2.8,2.5),
+new THREE.MeshStandardMaterial({map:chevronTex,roughness:.55}));
+front.position.set(0,2.25,-6.93);front.rotation.y=Math.PI;loco.add(front);
+[-.85,.85].forEach(x=>{const lamp=new THREE.Mesh(new THREE.SphereGeometry(.17,16,12),
+new THREE.MeshStandardMaterial({color:0xfff6cc,emissive:0xffedb0,emissiveIntensity:2}));
+lamp.position.set(x,2.75,-7);loco.add(lamp);});
+const topLamp=new THREE.Mesh(new THREE.SphereGeometry(.14,16,12),
+new THREE.MeshStandardMaterial({color:0xfff6cc,emissive:0xffedb0,emissiveIntensity:2}));
+topLamp.position.set(0,3.55,-6.6);loco.add(topLamp);
+const headlight=new THREE.SpotLight(0xffeeb8,1.6,130,.34,.45);headlight.position.set(0,2.8,-7);
+headlight.target.position.set(0,.6,-70);loco.add(headlight);loco.add(headlight.target);
+[-4.5,-1.5,1.2].forEach(z=>{const ex=new THREE.Mesh(new THREE.CylinderGeometry(.22,.26,.7,12),darkMetal);
+ex.position.set(0,3.5,z);ex.castShadow=true;loco.add(ex);});
+box(2.7,.8,.5,yellow,0,.75,-7.1,loco);                       // cowcatcher block
+bogie(loco,-4.6);bogie(loco,4.4);
+const coachSide=new THREE.MeshStandardMaterial({map:coachTex,roughness:.6});
+for(let i=0;i<4;i++){const c=new THREE.Group();c.position.z=15.5+i*13.4;train.add(c);
+const body=new THREE.Mesh(new THREE.BoxGeometry(2.9,2.7,12.4),
+[coachSide,coachSide,M(0x39434a,.7),darkMetal,locoGreen,locoGreen]);
+body.position.y=2.35;body.castShadow=true;c.add(body);
+box(3,.25,12.6,M(0x9aa3a8,.7),0,3.8,0,c);bogie(c,-4.2);bogie(c,4.2);}
+
+/* ---------- Pakistani town: buildings, shops, poles + wires, trees, signals ---------- */
+const movers=[]; // {obj,parallax}
+const buildingMats=[["#b56a4a",0],["#d9c9a8",1],["#a8573f",2],["#cfd4d6",3],["#e3d3ae",4],["#b9c4c9",5]]
+.map(([c,i])=>new THREE.MeshStandardMaterial({map:buildingTex(c,SHOPS[i][0],SHOPS[i][1]),roughness:.9}));
+function makeBuilding(side){const g=new THREE.Group();const w=7+Math.random()*6,h=6+Math.random()*8,d=7+Math.random()*5;
+const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),buildingMats[Math.floor(Math.random()*6)]);
+b.position.y=h/2;b.castShadow=true;b.receiveShadow=true;g.add(b);
+box(w+.5,.4,d+.5,M(0x6b5a4a),0,h+.2,0,g);
+const tank=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,1.1,12),M(0x2255aa,.6));
+tank.position.set(w/4,h+.9,0);tank.castShadow=true;g.add(tank);
+g.position.set(side*(15+Math.random()*13),0,-Math.random()*230+20);scene.add(g);
+movers.push({obj:g,parallax:1});return g;}
+for(let i=0;i<34;i++)makeBuilding(i%2?1:-1);
+function makePole(side,z){const g=new THREE.Group();const poleMat=M(0x3a332c,.9);
+const p=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,7.5,8),poleMat);p.position.y=3.75;p.castShadow=true;g.add(p);
+box(2.2,.12,.12,poleMat,0,6.9,0,g);box(1.6,.12,.12,poleMat,0,6.2,0,g);
+g.position.set(side*6.2,0,z);scene.add(g);movers.push({obj:g,parallax:1});return g;}
+for(let i=0;i<18;i++){makePole(1,20-i*14);makePole(-1,13-i*14);}
+const wireMat=new THREE.LineBasicMaterial({color:0x222222,transparent:true,opacity:.65});
+[6.2,-6.2].forEach(x=>[-1,0,1].forEach(off=>{const pts=[];
+for(let z=30;z>=-240;z-=15)pts.push(new THREE.Vector3(x+off,6.9-Math.abs(Math.sin(z/15))*0.35,z));
+scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),wireMat));}));
+function makeTree(){const g=new THREE.Group();const trunk=new THREE.Mesh(
+new THREE.CylinderGeometry(.16,.24,2.2,8),M(0x5d4630));trunk.position.y=1.1;trunk.castShadow=true;g.add(trunk);
+[[0,3.4,0,1.7],[.9,2.7,.3,1.15],[-.9,2.8,-.3,1.2]].forEach(([x,y,z,r])=>{
+const s=new THREE.Mesh(new THREE.SphereGeometry(r,10,8),M(0x2f6b2f,.95));
+s.position.set(x,y,z);s.castShadow=true;g.add(s);});
+const side=Math.random()<.5?-1:1;g.position.set(side*(9.5+Math.random()*9),0,-Math.random()*230+20);
+scene.add(g);movers.push({obj:g,parallax:1});}
+for(let i=0;i<30;i++)makeTree();
+const signalLights=[];
+function makeSignal(z){const g=new THREE.Group();const post=new THREE.Mesh(
+new THREE.CylinderGeometry(.07,.09,4.6,8),darkMetal);post.position.y=2.3;g.add(post);
+box(.55,1.25,.3,darkMetal,0,4.6,0,g);
+const cols=[0xff3333,0xffbb22,0x22dd55];const lamps=cols.map((c,i)=>{
+const l=new THREE.Mesh(new THREE.SphereGeometry(.15,12,10),
+new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:i===2?2:.12}));
+l.position.set(0,5.02-i*.42,-.2);g.add(l);return l;});
+signalLights.push(lamps);g.position.set(3.4,0,z);scene.add(g);movers.push({obj:g,parallax:1});}
+for(let i=0;i<4;i++)makeSignal(-30-i*65);
+const mountains=[];
+for(let i=0;i<14;i++){const side=i%2?1:-1;const m=new THREE.Mesh(
+new THREE.ConeGeometry(26+Math.random()*22,20+Math.random()*20,6),M(0x7a7f72,1));
+m.position.set(side*(70+Math.random()*45),8,-Math.random()*280+10);scene.add(m);
+mountains.push(m);movers.push({obj:m,parallax:.35});}
+
+/* ---------- station: platform, shops, passengers, rickshaw, Urdu/English sign ---------- */
+const station=new THREE.Group();scene.add(station);
+box(4.6,.85,64,M(0xb9b3a6,.95),-5.1,.42,0,station);                       // platform
+box(.5,.9,64,M(0xf7c948,.9),-2.95,.45,0,station);                          // yellow edge
+const stationSignMat=new THREE.MeshStandardMaterial({map:signTex("اسٹیشن","Station"),roughness:.7});
+const stSign=new THREE.Mesh(new THREE.PlaneGeometry(11,3.4),stationSignMat);
+stSign.position.set(-7.5,5.4,0);stSign.rotation.y=Math.PI/2;station.add(stSign);
+[-14,14].forEach(z=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,5.4,8),darkMetal);
+p.position.set(-7.5,2.7,z);station.add(p);});
+box(7,5.5,26,new THREE.MeshStandardMaterial({map:buildingTex("#d9c9a8","اسٹیشن","Station Building"),roughness:.9}),-12,3.6,-6,station);
+box(9,.35,34,M(0x0b5130,.7),-6.4,4.6,4,station);                            // canopy
+SHOPS.forEach(([urdu,eng],i)=>{const z=-16+i*6.4;const stall=new THREE.Group();stall.position.set(-6.6,.85,z);station.add(stall);
+box(2.4,1.1,3.4,M(0x8a5a34),0,.55,0,stall);
+const awn=box(3,.1,4,M([0xc0392b,0x2471a3,0x1e8449,0x7d3c98,0xb9770e,0x117a65][i],.8),0,2.15,0,stall);awn.rotation.z=.16;
+const s=new THREE.Mesh(new THREE.PlaneGeometry(3.4,1.05),
+new THREE.MeshStandardMaterial({map:signTex(urdu,eng),roughness:.7}));
+s.position.set(1.25,1.72,0);s.rotation.y=Math.PI/2;stall.add(s);});
+const skinTones=[0x8d5524,0xa9713f,0x6f451f],clothes=[0x2e6da4,0xc0392b,0x23967f,0xe8e3d5,0x7d3c98,0xd68910];
+for(let i=0;i<16;i++){const p=new THREE.Group();p.position.set(-4.2-Math.random()*1.6,.85,-26+Math.random()*52);station.add(p);
+const body=new THREE.Mesh(new THREE.CylinderGeometry(.2,.27,1.05,8),M(clothes[i%6],.9));body.position.y=.85;body.castShadow=true;p.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.21,10,8),M(skinTones[i%3],.8));head.position.y=1.62;p.add(head);
+box(.34,.5,.2,M(0x444444),.3,.25,0,p);}
+(function rickshaw(){const r=new THREE.Group();r.position.set(-10.5,0,22);r.rotation.y=.25;station.add(r);
+box(1.5,.9,2.6,M(0x1e8449,.6),0,.85,0,r);box(1.55,.75,1.5,M(0x111111,.8),0,1.6,.35,r);
+box(1.3,.65,.7,M(0xf7c948,.6),0,.75,-1.45,r);
+[[-.7,-1.3],[.7,-1.3],[-.7,1.05],[.7,1.05]].forEach(([x,z])=>{
+const w=new THREE.Mesh(new THREE.CylinderGeometry(.33,.33,.14,14),darkMetal);
+w.rotation.z=Math.PI/2;w.position.set(x,.33,z);r.add(w);});})();
+function updateStationSign(){const name=S.route.stations[S.station]||"Terminus";
+stationSignMat.map=signTex("اسٹیشن",name);stationSignMat.needsUpdate=true;}
+
+/* rain */
+const rainGeo=new THREE.BufferGeometry();const rainPos=new Float32Array(1600*3);
+for(let i=0;i<1600;i++){rainPos[i*3]=(Math.random()-.5)*90;rainPos[i*3+1]=Math.random()*36;rainPos[i*3+2]=-Math.random()*130+25;}
+rainGeo.setAttribute("position",new THREE.BufferAttribute(rainPos,3));
+const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xbfd9ee,size:.14,transparent:true,opacity:.8}));
+rain.visible=false;scene.add(rain);
+
+/* ---------- audio: horn, bell, track clack, engine hum ---------- */
+let AC=null,hum=null,humGain=null;
+function audio(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();
+hum=AC.createOscillator();hum.type="sawtooth";hum.frequency.value=42;
+humGain=AC.createGain();humGain.gain.value=0;
+const f=AC.createBiquadFilter();f.type="lowpass";f.frequency.value=220;
+hum.connect(f);f.connect(humGain);humGain.connect(AC.destination);hum.start();}
+if(AC.state==="suspended")AC.resume();return AC;}
+function tone(freq,dur,type,vol,when){const ac=audio(),o=ac.createOscillator(),g=ac.createGain();
+o.type=type||"sine";o.frequency.value=freq;const t=ac.currentTime+(when||0);
+g.gain.setValueAtTime(vol||.18,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dur);}
+function horn(){[311,370].forEach(f=>tone(f,1.15,"triangle",.22));msg("📯 Horn!");}
+function bell(){for(let i=0;i<3;i++)tone(1180,.5,"sine",.14,i*.34);}
+function clack(){tone(95,.09,"square",.05);tone(75,.09,"square",.045,.13);}
+
+/* ---------- controls / physics ---------- */
+function msg(t){$("msg").textContent=t;}
+const ACTIONS={
+throttleUp(){if(S.doors)return msg("Close the doors first (E).");if(S.brake>20)return msg("Release the brake first (D).");
+S.notch=Math.min(8,S.notch+1);S.running=true;audio();},
+throttleDown(){S.notch=Math.max(0,S.notch-1);},
+brake(){S.brake=Math.min(100,S.brake+20);},
+release(){S.brake=Math.max(0,S.brake-20);},
+horn,bell,
+doors(){if(S.speed>1)return msg("Doors open only when stopped.");S.doors=!S.doors;
+msg(S.doors?"Doors open. Passengers boarding, chai wala at the window!":"Doors closed. Ready to depart.");},
+lights(){S.lights=!S.lights;headlight.intensity=S.lights?1.6:0;},
+reverser(){if(S.speed>1)return msg("Reverser changes only when stopped.");S.rev*=-1;},
+emergency(){S.notch=0;S.brake=100;msg("🚨 Emergency brake applied!");},
+camera(){S.cam=(S.cam+1)%4;$("cameraBtn").textContent="📷 Camera: "+CAMERAS[S.cam]+" (C)";
+$("cabFrame").style.display=S.cam===1?"block":"none";msg("Camera: "+CAMERAS[S.cam]);},
+reset(){resetJourney();}};
+function act(k){if(ACTIONS[k]){ACTIONS[k]();syncSend(k);refresh();}}
+document.querySelectorAll("[data-k]").forEach(b=>b.addEventListener("click",()=>act(b.dataset.k)));
+$("cameraBtn").addEventListener("click",()=>act("camera"));
+addEventListener("keydown",e=>{const k=e.key.toLowerCase();
+const map={w:"throttleUp",s:"throttleDown",a:"brake",d:"release",h:"horn",b:"bell",e:"doors",l:"lights",r:"reverser",c:"camera"," ":"emergency"};
+if(map[k]){e.preventDefault();act(map[k]);}});
+
+/* routes / journey */
+const routeSel=$("route");
+ROUTES.forEach((r,i)=>{const o=document.createElement("option");o.value=i;o.textContent=r.name;routeSel.appendChild(o);});
+function sceneryColors(){const sc=S.route.scenery;
+ground.material.color.set(sc==="desert"?0xd9bd8a:sc==="mountains"?0x9aa08c:0xffffff);
+mountains.forEach(m=>{m.visible=sc!=="fields"&&sc!=="desert";
+m.material.color.set(sc==="mountains"?0x6f7468:0x7f8a72);});}
+function resetJourney(){S.station=1;S.dist=LEG;S.speed=0;S.notch=0;S.brake=100;S.doors=false;S.score=0;S.rev=1;
+updateStationSign();sceneryColors();msg("At "+S.route.stations[0]+". Release brake (D), throttle up (W).");refresh();}
+routeSel.addEventListener("change",()=>{S.route=ROUTES[+routeSel.value];resetJourney();});
+$("start").addEventListener("click",()=>{resetJourney();S.running=true;audio();});
+function arrive(){const name=S.route.stations[S.station];
+if(S.speed<=25){S.score+=100;msg("✅ Smooth stop at "+name+" (+100). Open doors (E) for passengers and chai.");}
+else{S.score-=50;msg("⚠️ Overshot "+name+" at "+Math.round(S.speed)+" km/h (−50). Brake earlier next time.");}
+S.station++;S.dist=LEG;
+if(S.station>=S.route.stations.length){msg("🏁 Journey complete! Final score "+S.score+". Pick a route and drive again.");
+S.station=S.route.stations.length-1;S.notch=0;S.brake=100;}
+updateStationSign();}
+function refresh(){const sp=Math.round(S.speed);
+$("speed").textContent=sp;$("speed2").textContent=sp;
+$("notch").textContent=S.notch;$("notch2").textContent=S.notch;
+$("brakeVal").textContent=S.brake;$("brakeVal2").textContent=S.brake;
+$("rev").textContent=S.rev>0?"Forward":"Reverse";$("train").textContent="🚆 "+S.route.train;
+$("doorState").textContent=S.doors?"Open":"Closed";$("lightState").textContent=S.lights?"On":"Off";
+$("camState").textContent=CAMERAS[S.cam];
+const next=S.route.stations[S.station]||"Terminus";
+$("next").textContent=next;$("dist").textContent=Math.max(0,Math.round(S.dist));
+$("hudStation").textContent="Next: "+next+" · "+Math.max(0,Math.round(S.dist))+" m";
+const sig=S.dist<180?"🟡 Yellow — station ahead":"🟢 Green";
+$("signal").textContent=sig;$("hudSignal").textContent=sig+" signal";
+$("score").textContent=S.score;$("prog").value=Math.round((1-S.dist/LEG)*100);
+signalLights.forEach(lamps=>{lamps[0].material.emissiveIntensity=.12;
+lamps[1].material.emissiveIntensity=S.dist<180?2:.12;
+lamps[2].material.emissiveIntensity=S.dist<180?.12:2;});}
+
+/* time of day + weather */
+function applyTime(){const t=$("timeOfDay").value;
+if(t==="day"){scene.background.set(0x8ec7ec);scene.fog.color.set(0xa8cdea);sun.intensity=1.35;sun.color.set(0xfff2d8);hemi.intensity=.95;headlight.intensity=S.lights?1.2:0;}
+if(t==="sunset"){scene.background.set(0xf2a65e);scene.fog.color.set(0xe8a06a);sun.intensity=.95;sun.color.set(0xff9a3c);hemi.intensity=.6;headlight.intensity=S.lights?2.2:0;}
+if(t==="night"){scene.background.set(0x0a1626);scene.fog.color.set(0x0d1c30);sun.intensity=.18;sun.color.set(0x9db8dd);hemi.intensity=.32;headlight.intensity=S.lights?3.2:0;}
+applyWeather();}
+function applyWeather(){const w=$("weather").value;rain.visible=w==="rain";
+scene.fog.near=w==="fog"?12:w==="rain"?35:60;scene.fog.far=w==="fog"?95:w==="rain"?170:260;}
+$("timeOfDay").addEventListener("change",applyTime);
+$("weather").addEventListener("change",applyWeather);
+
+/* QR Controller pairing (same-browser BroadcastChannel sync) */
+const pairCode=Math.random().toString(36).slice(2,7).toUpperCase();$("pairCode").textContent=pairCode;
+let channel=null;try{channel=new BroadcastChannel("pak-railway-"+pairCode);}catch(e){}
+const params=new URLSearchParams(location.search);
+if(params.get("controller")){try{channel=new BroadcastChannel("pak-railway-"+params.get("controller").toUpperCase());
+channel.onmessage=e=>{if(ACTIONS[e.data]){ACTIONS[e.data]();refresh();}};}catch(e){}
+msg("📱 Mobile controller linked: "+params.get("controller"));}
+function syncSend(k){if(channel&&!params.get("controller"))channel.postMessage(k);}
+$("qrBtn").addEventListener("click",()=>{const box=$("qrBox");
+box.style.display=box.style.display==="block"?"none":"block";
+const g=$("qrCanvas").getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,150,150);g.fillStyle="#111";
+let seed=0;for(const ch of pairCode)seed=seed*31+ch.charCodeAt(0);
+for(let y=0;y<25;y++)for(let x=0;x<25;x++){seed=(seed*1103515245+12345)%2147483648;
+if(seed%3===0)g.fillRect(x*6,y*6,6,6);}
+[[0,0],[19,0],[0,19]].forEach(([x,y])=>{g.fillRect(x*6,y*6,42,42);g.fillStyle="#fff";g.fillRect(x*6+6,y*6+6,30,30);
+g.fillStyle="#111";g.fillRect(x*6+12,y*6+12,18,18);});});
+
+/* ---------- main loop ---------- */
+const camPos=new THREE.Vector3(0,1.2,-30),camTarget=new THREE.Vector3();
+let last=performance.now(),elapsed=0;
+function animate(now){requestAnimationFrame(animate);
+const dt=Math.min(.05,(now-last)/1000);last=now;elapsed+=dt;
+const accel=S.notch*1.8*S.rev-(S.brake/100)*7-S.speed*.025;
+S.speed=Math.max(0,Math.min(140,S.speed+accel*dt*3.2));
+if(S.speed>0&&!S.doors){S.dist-=S.speed/3.6*dt*2.4;if(S.dist<=0)arrive();}
+const move=S.speed/3.6*dt*.62;                       // world scrolls past the train
+gravelTex.offset.y-=move/5;grassTex.offset.y-=move/5;
+sleepers.forEach(s=>{s.position.z+=move;if(s.position.z>26)s.position.z-=360;});
+movers.forEach(m=>{m.obj.position.z+=move*m.parallax;
+if(m.obj.position.z>34)m.obj.position.z-=250;});
+wheels.forEach(w=>w.rotation.x+=move*2.1);
+train.position.y=S.speed>2?Math.sin(elapsed*22)*.012*(S.speed/60):0;
+train.rotation.z=S.speed>2?Math.sin(elapsed*17)*.0022*(S.speed/60):0;
+station.position.z=S.dist<420?-S.dist*.34:-190;      // platform slides in on approach
+if(rain.visible){const p=rainGeo.attributes.position.array;
+for(let i=0;i<1600;i++){p[i*3+1]-=dt*26;p[i*3+2]+=move;if(p[i*3+1]<0)p[i*3+1]=36;if(p[i*3+2]>28)p[i*3+2]-=155;}
+rainGeo.attributes.position.needsUpdate=true;}
+S.clack-=move;if(S.clack<=0&&S.speed>8){clack();S.clack=12;}
+if(humGain){humGain.gain.value=S.speed>1?.028+S.notch*.006:0;hum.frequency.value=40+S.speed*.55;}
+const views=[[[0,1.15,-30],[0,2.4,4]],[[0,3.55,1.2],[0,1.9,-60]],
+[[11.5,6.5,26],[0,2.2,-4]],[[-10.5,1.7,-16],[0,2.4,2]]];
+const [p,t]=views[S.cam];
+camPos.lerp(new THREE.Vector3(p[0],p[1],p[2]),.055);camera.position.copy(camPos);
+camTarget.lerp(new THREE.Vector3(t[0],t[1],t[2]),.08);camera.lookAt(camTarget);
+refresh();renderer.render(scene,camera);}
+resize();resetJourney();applyTime();requestAnimationFrame(animate);
 </script></body></html>
