@@ -17,6 +17,17 @@ class TestSimulator(unittest.TestCase):
     def test_controls(self):
         for token in ["throttleUp","brake","horn","doors","emergency","Virtual Controller","QR Controller","BroadcastChannel"]:
             self.assertIn(token, self.html)
+    def test_true_3d_scene(self):
+        for token in ["three.min.js","THREE.WebGLRenderer","THREE.PerspectiveCamera",
+                      "gravelTex","sleeper","chevronTex","headlight","coachTex",
+                      "ٹرین آپ چلائیں گے","You drive the train"]:
+            self.assertIn(token, self.html)
+    def test_cameras_time_weather(self):
+        for token in ['"Front","Cab","Chase","Trackside"',"camera","sunset","night","rain","fog"]:
+            self.assertIn(token, self.html)
+    def test_urdu_shop_signs(self):
+        for token in ["چائے","سموسہ","بریانی","کتابیں","مٹھاس","جوس"]:
+            self.assertIn(token, self.html)
     def test_physics_bounds(self):
         # mirror of in-game model: notch accel, brake, drag, 140 cap
         speed=0
