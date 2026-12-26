@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7dd3fc"/><stop offset="1" stop-color="#fef3c7"/></linearGradient></defs>
+<rect width="1200" height="630" fill="url(#sky)"/><circle cx="1050" cy="90" r="48" fill="#facc15"/>
+<rect y="380" width="1200" height="250" fill="#86efac"/>
+<polygon points="0,390 220,180 430,390" fill="#64748b"/><polygon points="300,390 540,150 780,390" fill="#94a3b8"/>
+<rect x="760" y="270" width="390" height="150" rx="14" fill="#fff7ed"/><rect x="750" y="240" width="410" height="38" rx="10" fill="#166534"/>
+<text x="790" y="267" font-family="Arial" font-weight="bold" font-size="25" fill="#fff">Station Shops</text>
+<g font-family="Arial" font-weight="bold" font-size="17" fill="#fff"><rect x="785" y="310" width="105" height="80" rx="8" fill="#f97316"/><text x="800" y="355">Chai</text><rect x="905" y="310" width="105" height="80" rx="8" fill="#dc2626"/><text x="915" y="355">Samosa</text><rect x="1025" y="310" width="105" height="80" rx="8" fill="#2563eb"/><text x="1035" y="355">Biryani</text></g>
+<polygon points="430,630 570,400 630,400 790,630" fill="#57534e"/><path d="M500 630 L590 400 M720 630 L615 400" stroke="#e7e5e4" stroke-width="7"/>
+<g><rect x="360" y="430" width="430" height="160" rx="34" fill="#166534"/><rect x="360" y="530" width="430" height="24" fill="#facc15"/><rect x="405" y="455" width="140" height="58" rx="10" fill="#bae6fd"/><rect x="610" y="455" width="140" height="58" rx="10" fill="#bae6fd"/><text x="455" y="580" font-family="Arial" font-weight="bold" font-size="30" fill="#052e16">Green Line</text></g>
+<text x="55" y="95" font-family="Arial" font-weight="bold" font-size="52" fill="#052e16">Pak Railway</text>
+<text x="55" y="150" font-family="Arial" font-weight="bold" font-size="52" fill="#166534">Train Simulator</text>
+<text x="55" y="200" font-family="Arial" font-size="25" fill="#14532d">8 routes · stations · shops · signals</text>
+<text x="55" y="238" font-family="Arial" font-size="25" fill="#14532d">Keyboard + virtual mobile controller</text>
+</svg>
